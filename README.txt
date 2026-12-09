@@ -1,7 +1,6 @@
 CONTROL DE CULTIVOS — Guía corta
 =================================
-Autor: Andres Aroca · andresaplicaciones07@gmail.com
-Versión actual: 1
+Versión actual: 4
 
 PARA QUÉ SIRVE
 Llevar los gastos, cosechas e ingresos de ahuyama y maíz en 3 hectáreas, con la
@@ -36,11 +35,17 @@ celular (PIN, patrón o huella). Mantén ese bloqueo activo.
 
 SI ALGO FALLA
 - Ve la versión vieja: abre la app dos veces con internet.
-- Abre vacía: cambió la dirección o se borraron los datos; restaura el respaldo.
+- Abre vacía: cambió la dirección o se borraron los datos. La app muestra el aviso
+  "¿Ya tenías datos? Restaura tu respaldo": toca "Importar respaldo" y elige tu archivo .json.
 - Pantalla en blanco: avisa a Claude con el error exacto y en qué pantalla pasó.
 
 DIRECCIÓN (NO se cambia nunca)
-https://[tu-usuario].github.io/cultivos/
+https://andresaplicaciones07.github.io/Cultivos-/
 
 NOVEDADES
+v4 — Si la app abre vacía, avisa y ofrece restaurar el respaldo. El importador
+     rechaza ids raros y revisa que el total de cada cosecha sea cantidad por
+     precio. El Service Worker ya no instala una caché incompleta. Se agrega
+     icon-512.png. Se quitó el correo de este archivo público.
+v2 y v3 — Mejoras internas.
 v1 — Primera versión.

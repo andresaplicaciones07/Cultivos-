@@ -1,6 +1,6 @@
 // Service Worker — Control de Cultivos
 // Subir CACHE_NAME en cada actualización (y subir SIEMPRE este archivo).
-const CACHE_NAME = "cultivos-v3";
+const CACHE_NAME = "cultivos-v4";
 const PREFIJO = "cultivos-";
 const APP_SHELL = [
   "./",
@@ -20,11 +20,19 @@ const APP_SHELL = [
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await Promise.allSettled(APP_SHELL.map(async (u) => {
+    // Cada archivo se guarda por separado; si alguno falla, se avisa cuál y la instalación FALLA
+    // (así nunca queda una caché a medias; la versión anterior sigue funcionando).
+    const resultados = await Promise.allSettled(APP_SHELL.map(async (u) => {
       const r = await fetch(u);
       if (!r || !r.ok) throw new Error("no se pudo guardar " + u);
       await cache.put(u, r);
     }));
+    const fallos = resultados.filter((x) => x.status === "rejected");
+    if (fallos.length > 0) {
+      await caches.delete(CACHE_NAME);
+      throw new Error("Caché incompleta (" + fallos.length + " archivos): " +
+        fallos.map((x) => x.reason && x.reason.message).join(" | "));
+    }
     await self.skipWaiting();
   })());
 });

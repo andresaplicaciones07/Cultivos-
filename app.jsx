@@ -7,7 +7,7 @@
    ===================================================================== */
 
 // ---------- CONSTANTES ----------
-const APP_VERSION = 3;
+const APP_VERSION = 4;
 const CLAVE = "cultivos-data";
 const CLAVE_DEMO = "cultivos-data-demo";
 const ESQUEMA_ACTUAL = 1;
@@ -81,7 +81,7 @@ function crearSeed() {
 function uid() { return Math.random().toString(36).slice(2, 10); }
 
 function uidUnico(listas) {
-  const usados = {};
+  const usados = Object.create(null);
   for (const l of listas) for (const x of l) usados[x.id] = true;
   let id = uid();
   while (usados[id]) id = uid();
@@ -302,6 +302,9 @@ function diasSinRespaldo(estado) {
   const t = Date.parse(ref);
   if (!isFinite(t)) return 0;
   return Math.max(0, Math.floor((Date.now() - t) / 86400000));
+}
+function estaVacio(estado) {
+  return estado.cultivos.length + estado.siembras.length + estado.gastos.length + estado.cosechas.length === 0;
 }
 function necesitaRespaldo(estado) {
   const hayDatos = estado.gastos.length + estado.cosechas.length > 0;
@@ -641,7 +644,7 @@ function describirDatos(e) {
 }
 
 function referenciasOk(e) {
-  const cult = {}, sie = {};
+  const cult = Object.create(null), sie = Object.create(null);
   e.cultivos.forEach((c) => { cult[c.id] = true; });
   e.siembras.forEach((s) => { sie[s.id] = true; });
   return e.siembras.every((s) => cult[s.cultivoId]) &&
@@ -839,9 +842,17 @@ function leerArchivoTexto(archivo) {
 const LISTAS_RESPALDO = ["cultivos", "siembras", "gastos", "cosechas"];
 const esTextoOk = (x, max) => typeof x === "string" && x.length <= (max || 2000);
 const esNumeroOk = (x) => typeof x === "number" && isFinite(x);
-const esIdOk = (x) => (typeof x === "string" && x.length > 0 && x.length <= 100) || (typeof x === "number" && isFinite(x));
+// Un id válido: letras, números, guion o guion bajo (hasta 100). Se rechazan nombres que JavaScript
+// ya usa por dentro (constructor, __proto__, toString...): podrían romper las búsquedas por id.
+const esIdReservado = (x) => x === "prototype" || x.indexOf("__") === 0 || (x in Object.prototype);
+const esIdOk = (x) => (typeof x === "string" && /^[A-Za-z0-9_-]{1,100}$/.test(x) && !esIdReservado(x)) ||
+  (typeof x === "number" && isFinite(x));
 const notaOk = (x) => x === undefined || x === null || esTextoOk(x, 2000);
 const textoONada = (x) => (typeof x === "string" ? x : "");
+
+// El total de una cosecha debe ser cantidad × precio. La app redondea cantidad y precio a 2 decimales
+// y el total a pesos enteros, así que se permite esa diferencia de redondeo y nada más.
+const totalCosechaOk = (f) => Math.abs(f.total - f.cantidad * f.precio) <= 1 + 0.005 * (f.cantidad + f.precio);
 
 // Cada función revisa UNA fila y devuelve una copia limpia (solo campos conocidos) o null.
 const LIMPIAR_FILA = {
@@ -860,7 +871,7 @@ const LIMPIAR_FILA = {
   cosechas: (f) => (esIdOk(f.id) && esIdOk(f.siembraId) && esFechaValida(f.fecha) &&
     esNumeroOk(f.cantidad) && f.cantidad > 0 && UNIDADES.indexOf(f.unidad) >= 0 &&
     esNumeroOk(f.precio) && f.precio >= 0 && esNumeroOk(f.total) && f.total >= 0 && f.total <= LIMITES.monto * 10 &&
-    notaOk(f.nota)
+    totalCosechaOk(f) && notaOk(f.nota)
     ? { id: f.id, fecha: f.fecha, siembraId: f.siembraId, cantidad: f.cantidad, unidad: f.unidad, precio: f.precio, total: f.total, nota: textoONada(f.nota) } : null)
 };
 
@@ -885,7 +896,7 @@ function validarRespaldo(texto) {
   for (const k of LISTAS_RESPALDO) {
     const lista = d[k] === undefined ? [] : d[k];
     if (!Array.isArray(lista) || lista.length > LIMITES.filas) return { ok: false, error: "La copia está dañada (" + k + ")" };
-    const vistos = {};
+    const vistos = Object.create(null);
     limpio[k] = [];
     for (const f of lista) {
       const fila = f && typeof f === "object" && !Array.isArray(f) ? LIMPIAR_FILA[k](f) : null;
@@ -895,7 +906,7 @@ function validarRespaldo(texto) {
     }
   }
   if (!referenciasOk(limpio)) {
-    const cult = {}, sie = {};
+    const cult = Object.create(null), sie = Object.create(null);
     limpio.cultivos.forEach((c) => { cult[c.id] = true; });
     limpio.siembras.forEach((s) => { sie[s.id] = true; });
     const donde = !limpio.siembras.every((s) => cult[s.cultivoId]) ? "siembras" :
@@ -1867,6 +1878,12 @@ function App() {
         ) : null}
         {aviso.sinAlmacenamiento ? (
           <div className="banda banda-rojo"><span>Este navegador no deja guardar datos. Sal de la navegación privada.</span></div>
+        ) : null}
+        {!ES_DEMO && !aviso.sinAlmacenamiento && estaVacio(estado) ? (
+          <div className="banda banda-ambar">
+            <span>¿Ya tenías datos? Restaura tu respaldo.</span>
+            <button className="boton boton-primario" onClick={() => abrir({ tipo: "importar" })}>Importar respaldo</button>
+          </div>
         ) : null}
         {!ES_DEMO && necesitaRespaldo(estado) ? (
           <div className="banda banda-ambar">
