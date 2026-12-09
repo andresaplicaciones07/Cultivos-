@@ -7,7 +7,7 @@
    ===================================================================== */
 
 // ---------- CONSTANTES ----------
-const APP_VERSION = 2;
+const APP_VERSION = 3;
 const CLAVE = "cultivos-data";
 const CLAVE_DEMO = "cultivos-data-demo";
 const ESQUEMA_ACTUAL = 1;
@@ -764,23 +764,7 @@ function crearAcciones(obtener, aplicar, avisar) {
       try { descargarTexto(nombreArchivoRespaldo(), JSON.stringify(marcado)); }
       catch (err) { return fallar({}, "No se pudo crear el archivo de respaldo."); }
       aplicar(marcado);
-      avisar("Respaldo exportado. Guárdalo en tu WhatsApp o en un Drive privado.");
-      return { ok: true };
-    },
-    enviarRespaldo: async () => {
-      const e = obtener();
-      const marcado = Object.assign({}, e, { config: Object.assign({}, e.config, { ultimoRespaldo: new Date().toISOString() }) });
-      const texto = JSON.stringify(marcado);
-      let descargado = false;
-      try {
-        const r = await compartirTexto(nombreArchivoRespaldo(), texto);
-        if (r === "cancelado") return { ok: false, cancelado: true };
-        if (r !== "compartido") { descargarTexto(nombreArchivoRespaldo(), texto); descargado = true; }
-      } catch (err) { return fallar({}, "No se pudo enviar el respaldo. Prueba con Exportar."); }
-      aplicar(marcado);
-      avisar(descargado
-        ? "No se pudo abrir el menú de compartir, así que el archivo se guardó en Descargas. Súbelo a WhatsApp o Drive."
-        : "Respaldo listo. Guárdalo fuera del celular.");
+      avisar("Archivo guardado en Descargas. Súbelo a tu WhatsApp o a un Drive privado.");
       return { ok: true };
     },
     importarDatos: (datos) => {
@@ -840,30 +824,6 @@ function descargarTexto(nombre, texto) {
   a.click();
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
-
-// Abre el menú de compartir (WhatsApp, Drive...). Devuelve "compartido", "cancelado",
-// "no-soportado" o "fallo" (el celular abrió el menú pero lo rechazó).
-async function compartirTexto(nombre, texto) {
-  if (typeof File === "undefined" || !navigator.canShare || !navigator.share) return "no-soportado";
-  const tipos = ["application/json", "text/plain"];
-  let hubo = false;
-  for (let i = 0; i < tipos.length; i++) {
-    let archivo;
-    try {
-      archivo = new File([texto], nombre, { type: tipos[i] });
-      if (!navigator.canShare({ files: [archivo] })) continue;
-    } catch (e) { continue; }
-    hubo = true;
-    try {
-      await navigator.share({ files: [archivo], title: "Respaldo de Control de Cultivos" });
-      return "compartido";
-    } catch (e) {
-      if (e && e.name === "AbortError") return "cancelado";
-      // Otro error: se prueba con el siguiente tipo y, si no, se descarga.
-    }
-  }
-  return hubo ? "fallo" : "no-soportado";
 }
 
 function leerArchivoTexto(archivo) {
@@ -1732,14 +1692,12 @@ function PantallaCosecha({ estado, abrir }) {
 
 // ---------- Más ----------
 function PantallaMas({ estado, acciones, abrir }) {
-  const [enviando, setEnviando] = useState(false);
   const dias = diasSinRespaldo(estado);
   const uso = usoAlmacenamiento(estado);
   const ultimo = estado.config.ultimoRespaldo;
   const textoUltimo = ultimo
     ? "Último respaldo: " + fmtFecha(isoLocal(new Date(ultimo))) + (dias === 0 ? " (hoy)" : " (hace " + plural(dias, "día", "días") + ")")
     : "Aún no has hecho un respaldo.";
-  const enviar = async () => { setEnviando(true); await acciones.enviarRespaldo(); setEnviando(false); };
   return (
     <>
       <h1 className="titulo">Más</h1>
@@ -1753,9 +1711,6 @@ function PantallaMas({ estado, acciones, abrir }) {
         <p style={{ margin: "0 0 4px" }}>{textoUltimo}</p>
         <p className="sub" style={{ margin: "0 0 14px" }}>Tus datos viven solo en este celular. Guarda el respaldo en tu WhatsApp o en un Drive privado, una vez por semana.</p>
         <button className="boton boton-primario boton-bloque" style={{ marginBottom: 10 }} onClick={() => acciones.exportarRespaldo()}>Exportar respaldo</button>
-        <button className="boton boton-sec boton-bloque" style={{ marginBottom: 10 }} disabled={enviando} onClick={enviar}>
-          {enviando ? "Preparando…" : "Enviar por WhatsApp o Drive"}
-        </button>
         <button className="boton boton-sec boton-bloque" onClick={() => abrir({ tipo: "importar" })}>Importar respaldo</button>
       </div>
 

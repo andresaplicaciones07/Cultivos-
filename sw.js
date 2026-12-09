@@ -1,6 +1,6 @@
 // Service Worker — Control de Cultivos
 // Subir CACHE_NAME en cada actualización (y subir SIEMPRE este archivo).
-const CACHE_NAME = "cultivos-v2";
+const CACHE_NAME = "cultivos-v3";
 const PREFIJO = "cultivos-";
 const APP_SHELL = [
   "./",
