@@ -7,7 +7,7 @@
    ===================================================================== */
 
 // ---------- CONSTANTES ----------
-const APP_VERSION = 1;
+const APP_VERSION = 2;
 const CLAVE = "cultivos-data";
 const CLAVE_DEMO = "cultivos-data-demo";
 const ESQUEMA_ACTUAL = 1;
@@ -771,13 +771,16 @@ function crearAcciones(obtener, aplicar, avisar) {
       const e = obtener();
       const marcado = Object.assign({}, e, { config: Object.assign({}, e.config, { ultimoRespaldo: new Date().toISOString() }) });
       const texto = JSON.stringify(marcado);
+      let descargado = false;
       try {
         const r = await compartirTexto(nombreArchivoRespaldo(), texto);
         if (r === "cancelado") return { ok: false, cancelado: true };
-        if (r === "no-soportado") descargarTexto(nombreArchivoRespaldo(), texto);
+        if (r !== "compartido") { descargarTexto(nombreArchivoRespaldo(), texto); descargado = true; }
       } catch (err) { return fallar({}, "No se pudo enviar el respaldo. Prueba con Exportar."); }
       aplicar(marcado);
-      avisar("Respaldo listo. Guárdalo fuera del celular.");
+      avisar(descargado
+        ? "No se pudo abrir el menú de compartir, así que el archivo se guardó en Descargas. Súbelo a WhatsApp o Drive."
+        : "Respaldo listo. Guárdalo fuera del celular.");
       return { ok: true };
     },
     importarDatos: (datos) => {
@@ -839,18 +842,28 @@ function descargarTexto(nombre, texto) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-// Abre el menú de compartir (WhatsApp, Drive...). Devuelve "compartido", "cancelado" o "no-soportado".
+// Abre el menú de compartir (WhatsApp, Drive...). Devuelve "compartido", "cancelado",
+// "no-soportado" o "fallo" (el celular abrió el menú pero lo rechazó).
 async function compartirTexto(nombre, texto) {
   if (typeof File === "undefined" || !navigator.canShare || !navigator.share) return "no-soportado";
-  const archivo = new File([texto], nombre, { type: "application/json" });
-  if (!navigator.canShare({ files: [archivo] })) return "no-soportado";
-  try {
-    await navigator.share({ files: [archivo], title: "Respaldo de Control de Cultivos" });
-    return "compartido";
-  } catch (e) {
-    if (e && e.name === "AbortError") return "cancelado";
-    throw e;
+  const tipos = ["application/json", "text/plain"];
+  let hubo = false;
+  for (let i = 0; i < tipos.length; i++) {
+    let archivo;
+    try {
+      archivo = new File([texto], nombre, { type: tipos[i] });
+      if (!navigator.canShare({ files: [archivo] })) continue;
+    } catch (e) { continue; }
+    hubo = true;
+    try {
+      await navigator.share({ files: [archivo], title: "Respaldo de Control de Cultivos" });
+      return "compartido";
+    } catch (e) {
+      if (e && e.name === "AbortError") return "cancelado";
+      // Otro error: se prueba con el siguiente tipo y, si no, se descarga.
+    }
   }
+  return hubo ? "fallo" : "no-soportado";
 }
 
 function leerArchivoTexto(archivo) {
