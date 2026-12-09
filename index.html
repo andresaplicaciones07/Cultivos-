@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Control de Cultivos</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2F6B3A">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Cultivos">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; background: #F4F1E8; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1F2A22; }
+    #arranque { display: flex; align-items: center; justify-content: center; height: 100%; flex-direction: column; gap: 12px; color: #2F6B3A; }
+    #arranque .punto { width: 14px; height: 14px; border-radius: 50%; background: #2F6B3A; animation: late 1s ease-in-out infinite; }
+    @keyframes late { 0%, 100% { transform: scale(.7); opacity: .5; } 50% { transform: scale(1.1); opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { #arranque .punto { animation: none; } }
+    #falla { display: none; margin: 24px; padding: 16px; border-radius: 16px; background: #fff; border: 1px solid #D9D3BF; }
+    #falla b { color: #9B2C2C; }
+  </style>
+</head>
+<body>
+  <div id="root">
+    <div id="arranque"><div class="punto"></div><div>Cargando…</div></div>
+  </div>
+  <div id="falla">
+    <b>No se pudo abrir la app.</b><br>
+    Revisa tu conexión, cierra la app y ábrela otra vez. Si sigue igual, avisa a Claude y pega el error exacto.
+  </div>
+  <noscript>Esta app necesita JavaScript activado.</noscript>
+
+  <!-- Librerías con VERSIÓN EXACTA. Las mismas URL están en sw.js -->
+  <script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js"></script>
+
+  <script>
+    // Si algo falla antes de que la app dibuje, mostrar un aviso claro.
+    window.addEventListener("error", function () {
+      var a = document.getElementById("arranque");
+      if (a) { document.getElementById("falla").style.display = "block"; a.style.display = "none"; }
+    });
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(function () {});
+    }
+  </script>
+  <script type="text/babel" data-presets="react" src="./app.jsx"></script>
+</body>
+</html>

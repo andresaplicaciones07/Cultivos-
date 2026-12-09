@@ -1,0 +1,46 @@
+CONTROL DE CULTIVOS — Guía corta
+=================================
+Autor: Andres Aroca · andresaplicaciones07@gmail.com
+Versión actual: 1
+
+PARA QUÉ SIRVE
+Llevar los gastos, cosechas e ingresos de ahuyama y maíz en 3 hectáreas, con la
+utilidad por siembra, por cultivo y por hectárea. Uso personal, en un solo
+celular, sin nube ni cuentas.
+
+CÓMO SE USA
+- El encargado avisa por WhatsApp y tú registras en la app.
+- Pestañas: Gastos | Cultivos | Resumen | Cosecha | Más.
+- Cada cultivo tiene varias siembras; cada gasto y cada cosecha se anota en una
+  siembra.
+- En Gastos puedes adjuntar la foto del recibo (se elige desde el celular).
+- Funciona sin internet una vez instalada.
+
+RESPALDO (lo más importante)
+- Los datos viven solo en el celular. Si borras los datos del navegador,
+  desinstalas la app o cambias de celular, se pierden.
+- En "Más" -> Exportar: guarda un archivo .json. Hazlo una vez a la semana o tras
+  cada cierre de cuentas y envíalo a tu WhatsApp o a un Drive privado.
+- En "Más" -> Importar: restaura un respaldo (la app muestra qué trae y pide
+  confirmar antes de reemplazar).
+- Prueba restaurar un respaldo de vez en cuando.
+- "Borrar mis datos" elimina todo lo del celular (pide confirmación).
+
+MODO DEMO
+Abre la dirección con ?demo=1 al final: muestra datos inventados y NO toca los
+datos reales.
+
+SIN PIN
+Decisión del dueño: sin PIN. Los datos quedan protegidos por el bloqueo del
+celular (PIN, patrón o huella). Mantén ese bloqueo activo.
+
+SI ALGO FALLA
+- Ve la versión vieja: abre la app dos veces con internet.
+- Abre vacía: cambió la dirección o se borraron los datos; restaura el respaldo.
+- Pantalla en blanco: avisa a Claude con el error exacto y en qué pantalla pasó.
+
+DIRECCIÓN (NO se cambia nunca)
+https://[tu-usuario].github.io/cultivos/
+
+NOVEDADES
+v1 — Primera versión.
