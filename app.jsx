@@ -7,7 +7,7 @@
    ===================================================================== */
 
 // ---------- CONSTANTES ----------
-const APP_VERSION = 5;
+const APP_VERSION = 6;
 const CLAVE = "cultivos-data";
 const CLAVE_DEMO = "cultivos-data-demo";
 const ESQUEMA_ACTUAL = 2;
@@ -1512,6 +1512,45 @@ body{overscroll-behavior-y:none}
 .boton-borde-rojo{background:transparent;color:var(--rojo);border:1.5px solid var(--rojo)}
 .enlace{color:var(--verde-osc);font-weight:600}
 .falla-pantalla{margin:24px 16px;padding:16px;border-radius:16px;background:#fff;border:1px solid var(--borde)}
+/* ===== Decoración de finca (v6) ===== */
+:root{--tierra:#7A5230;--ahuyama:#D9822B;--ahuyama-cla:#FBE9D3;--maiz:#E2B93B;--maiz-cla:#FAF0CB;--serif:Georgia,"Times New Roman",serif}
+body{background-image:repeating-linear-gradient(172deg,rgba(47,107,58,.035) 0 2px,transparent 2px 22px)}
+.cab{position:relative;height:168px;margin:0 -16px -22px;background:linear-gradient(180deg,#2B6136,#3E7C47);color:#fff;overflow:hidden;border-radius:0 0 24px 24px}
+.cab-paisaje{position:absolute;left:0;bottom:0;width:100%;height:100%}
+.cab-txt{position:absolute;left:20px;right:20px;top:20px}
+.cab-peq{font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;opacity:.9;font-weight:600}
+.cab-titulo{font-family:var(--serif);font-size:31px;line-height:1.1;margin:4px 0 0;font-weight:700}
+.cab-lema{font-size:13.5px;opacity:.93;margin-top:4px}
+.cab ~ *{position:relative;z-index:1}
+.tarjeta{position:relative;border-radius:18px;box-shadow:0 2px 6px rgba(70,60,20,.06)}
+.seccion{font-family:var(--serif);color:var(--verde-osc);font-size:19px}
+.hoja-cab h2{font-family:var(--serif)}
+.hoja-deco{position:absolute;right:10px;top:8px;width:56px;height:56px;opacity:.1;color:var(--verde);pointer-events:none}
+.dia{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--tierra);margin:14px 4px 8px;display:flex;align-items:center;gap:8px}
+.dia::after{content:"";flex:1;height:1px;background:repeating-linear-gradient(90deg,var(--borde) 0 5px,transparent 5px 9px)}
+.ico{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex:none}
+.i-mo{background:#F3E4D3;color:#8A5A2B}.i-fe{background:var(--verde-cla);color:var(--verde-osc)}
+.i-fu{background:#DDEBF2;color:#2F6A86}.i-se{background:var(--maiz-cla);color:#8A6A00}
+.i-tr{background:#ECE8D8;color:#58513A}.i-ot{background:#EFE6F1;color:#6A4A74}
+.fila{padding-left:10px;box-shadow:0 1px 3px rgba(70,60,20,.05)}
+.total-g{background:var(--maiz-cla);border-color:#EBDCA0}
+.total-g .cifra-grande{color:#6B5200;font-family:var(--serif)}
+.util{background:linear-gradient(135deg,#2F6B3A 0%,#3F8148 100%);color:#fff;border:0;overflow:hidden}
+.util .sub{color:#D7EBDA}
+.util .cifra-grande{font-family:var(--serif)}
+.util .pos,.util .cifra-grande.pos{color:#fff}
+.util .neg,.util .cifra-grande.neg{color:#FFD9D4}
+.util .cifra{color:#fff}
+.util-marca{position:absolute;right:6px;bottom:-4px;width:120px;opacity:.22;pointer-events:none}
+.punto-c{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+.cul{padding:0;overflow:hidden;border-radius:20px}
+.cul-arte{height:104px;position:relative}
+.cul-arte svg{position:absolute;inset:0;width:100%;height:100%}
+.cul-info{padding:12px 16px 14px}
+.nav .pi{width:54px;height:30px;border-radius:15px;display:flex;align-items:center;justify-content:center;transition:background .15s ease}
+.nav button[aria-current="page"] .pi{background:var(--verde-cla)}
+.nav button[aria-current="page"]::before{content:none}
+.fab{background:linear-gradient(180deg,#388148,#2F6B3A)}
 `;
 
 // ---------- Íconos (SVG sencillos) ----------
@@ -1524,7 +1563,13 @@ function Icono({ n, tam }) {
     cosecha: <><path d="M3 10h18l-2 10H5z" /><path d="M8 10l3-6M16 10l-3-6" /></>,
     mas: <><circle cx="5" cy="12" r="1.6" fill="currentColor" /><circle cx="12" cy="12" r="1.6" fill="currentColor" /><circle cx="19" cy="12" r="1.6" fill="currentColor" /></>,
     mas_: <path d="M12 5v14M5 12h14" />,
-    foto: <><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="1.5" /><path d="M21 16l-5-5-9 9" /></>
+    foto: <><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="1.5" /><path d="M21 16l-5-5-9 9" /></>,
+    mo: <><path d="M5 20L14 8" /><path d="M12 6c2-2 6-2 8 0-3 0-5 1-6 3z" /></>,
+    fe: <><path d="M7 8h10l1 12H6z" /><path d="M9 8l1-4h4l1 4" /><path d="M10 13h4" /></>,
+    fu: <path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z" />,
+    se: <><path d="M12 21c-4-3-5-8-1-14 5 4 6 10 1 14z" /><path d="M12 21V11" /></>,
+    tr: <><rect x="2" y="6" width="12" height="10" /><path d="M14 9.5h4l3 3.5v3h-7z" /><circle cx="7" cy="18" r="1.8" /><circle cx="17" cy="18" r="1.8" /></>,
+    ot: <><path d="M3 12V4h8l10 10-8 8z" /><circle cx="7.5" cy="8.5" r="1.3" /></>
   };
   return (
     <svg width={t} height={t} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -1541,6 +1586,90 @@ function chipSiembra(estado, siembraId) {
   return s ? nombreCultivo(estado, s.cultivoId) + " · " + fmtMes(s.fecha.slice(0, 7)) : "Siembra borrada";
 }
 function claseSigno(n) { return n < 0 ? "neg" : "pos"; }
+
+// ---------- Decoración de finca (todo en SVG y CSS, funciona sin internet) ----------
+const COLOR_CULTIVO = { ah: "#D9822B", ma: "#E2B93B", gen: "#2F6B3A" };
+function tipoCultivo(nombre) {
+  const n = norm(nombre);
+  return n.indexOf("ahuyama") >= 0 ? "ah" : (n.indexOf("maiz") >= 0 ? "ma" : "gen");
+}
+function iconoCat(cat) {
+  const n = norm(cat);
+  if (n.indexOf("mano") >= 0) return "mo";
+  if (n.indexOf("fertil") >= 0 || n.indexOf("abono") >= 0) return "fe";
+  if (n.indexOf("fumig") >= 0) return "fu";
+  if (n.indexOf("semill") >= 0) return "se";
+  if (n.indexOf("transp") >= 0) return "tr";
+  return "ot";
+}
+
+function Cabecera({ peq, titulo, lema }) {
+  return (
+    <header className="cab">
+      <svg className="cab-paisaje" aria-hidden="true"><use href="#paisaje" /></svg>
+      <div className="cab-txt">
+        <div className="cab-peq">{peq}</div>
+        <h1 className="cab-titulo">{titulo}</h1>
+        <div className="cab-lema">{lema}</div>
+      </div>
+    </header>
+  );
+}
+
+function Simbolos() {
+  return (
+    <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true" focusable="false">
+      <defs>
+        <symbol id="hoja" viewBox="0 0 24 24"><path d="M5 20C5 11 10 5 20 4c0 10-5 16-13 16" fill="currentColor" /><path d="M5 20c3-5 6-8 10-11" stroke="#fff" strokeWidth="1.2" fill="none" /></symbol>
+        <symbol id="paisaje" viewBox="0 0 390 178" preserveAspectRatio="xMidYMax slice">
+          <circle cx="318" cy="62" r="46" fill="#F6D77A" opacity=".16" />
+          <circle cx="318" cy="62" r="26" fill="#F6D77A" opacity=".95" />
+          <path d="M0 128 C70 96 140 110 210 104 S330 86 390 100 V178 H0Z" fill="#4C8F52" />
+          <path d="M0 146 C80 122 150 134 230 126 S340 118 390 128 V178 H0Z" fill="#62A55A" />
+          <g stroke="#4E8F4B" strokeWidth="2" fill="none" opacity=".75">
+            <path d="M-10 160 C90 140 200 150 400 138" /><path d="M-10 170 C100 152 220 160 400 148" /><path d="M-10 178 C110 162 230 170 400 158" />
+          </g>
+          <path d="M0 160 C90 146 180 158 270 150 S350 146 390 150 V178 H0Z" fill="#7DB65F" opacity=".9" />
+          <g transform="translate(40 112)" fill="#2F6B3A"><path d="M0 60 V8" stroke="#2A5E34" strokeWidth="3" /><path d="M0 40 C-16 34 -22 22 -24 12 C-10 16 -2 26 0 40Z" /><path d="M0 32 C16 26 22 14 26 4 C10 8 2 18 0 32Z" /><ellipse cx="3" cy="14" rx="4" ry="10" fill="#E2B93B" /></g>
+          <g transform="translate(66 120)" fill="#2F6B3A"><path d="M0 50 V8" stroke="#2A5E34" strokeWidth="3" /><path d="M0 34 C-14 30 -18 20 -20 10 C-8 14 -2 22 0 34Z" /><path d="M0 28 C14 22 18 12 22 4 C8 8 2 16 0 28Z" /></g>
+          <g transform="translate(300 142)"><ellipse cx="0" cy="8" rx="19" ry="14" fill="#D9822B" /><ellipse cx="-8" cy="8" rx="8" ry="14" fill="#E8993F" /><ellipse cx="8" cy="8" rx="8" ry="14" fill="#C9721F" /><path d="M0 -6 q2-8 7-9" stroke="#2F6B3A" strokeWidth="3" fill="none" strokeLinecap="round" /></g>
+          <g transform="translate(348 150) scale(.75)"><ellipse cx="0" cy="8" rx="19" ry="14" fill="#E8993F" /><ellipse cx="-8" cy="8" rx="8" ry="14" fill="#F1A94F" /><path d="M0 -6 q2-8 7-9" stroke="#2F6B3A" strokeWidth="3" fill="none" strokeLinecap="round" /></g>
+        </symbol>
+        <symbol id="campo-ah" viewBox="0 0 358 112" preserveAspectRatio="xMidYMid slice">
+          <rect width="358" height="112" fill="#F8E7C6" />
+          <circle cx="300" cy="28" r="16" fill="#F6C75A" />
+          <path d="M0 60 C80 44 160 54 240 48 S330 42 358 46 V112 H0Z" fill="#B9D28A" />
+          <path d="M0 80 C90 66 170 76 260 70 S330 66 358 70 V112 H0Z" fill="#8DBB6A" />
+          <g stroke="#6FA255" strokeWidth="2" fill="none" opacity=".8"><path d="M0 92 C100 80 220 90 358 82" /><path d="M0 104 C110 94 230 102 358 96" /></g>
+          <g><ellipse cx="60" cy="86" rx="24" ry="17" fill="#D9822B" /><ellipse cx="50" cy="86" rx="9" ry="17" fill="#E8993F" /><ellipse cx="70" cy="86" rx="9" ry="17" fill="#C9721F" /><path d="M60 69 q3-9 9-10" stroke="#2F6B3A" strokeWidth="3.5" fill="none" strokeLinecap="round" /></g>
+          <g><ellipse cx="128" cy="94" rx="18" ry="13" fill="#E8993F" /><ellipse cx="121" cy="94" rx="7" ry="13" fill="#F1A94F" /><path d="M128 81 q2-7 7-8" stroke="#2F6B3A" strokeWidth="3" fill="none" strokeLinecap="round" /></g>
+          <g fill="#3F8148"><path d="M180 96 q14-22 34-18 q-8 18-34 18z" /><path d="M196 100 q10-14 28-10 q-6 12-28 10z" fill="#2F6B3A" /><path d="M40 70 q-14-16-32-10 q8 14 32 10z" /></g>
+        </symbol>
+        <symbol id="campo-ma" viewBox="0 0 358 112" preserveAspectRatio="xMidYMid slice">
+          <rect width="358" height="112" fill="#F5EBC4" />
+          <circle cx="48" cy="28" r="16" fill="#F6C75A" />
+          <path d="M0 62 C80 46 160 56 240 50 S330 44 358 48 V112 H0Z" fill="#C3D68A" />
+          <path d="M0 84 C90 70 170 80 260 74 S330 70 358 74 V112 H0Z" fill="#8DBB6A" />
+          <g fill="#2F6B3A">
+            <g transform="translate(120 28)"><path d="M0 84 V6" stroke="#2A5E34" strokeWidth="4" /><path d="M0 58 C-22 52 -30 36 -32 22 C-14 26 -2 40 0 58Z" /><path d="M0 46 C22 38 30 22 36 8 C16 14 2 30 0 46Z" /><ellipse cx="4" cy="26" rx="6" ry="15" fill="#E2B93B" /></g>
+            <g transform="translate(180 40)"><path d="M0 72 V6" stroke="#2A5E34" strokeWidth="4" /><path d="M0 50 C-20 44 -26 30 -28 18 C-12 22 -2 34 0 50Z" /><path d="M0 40 C20 32 26 18 32 6 C14 12 2 26 0 40Z" /><ellipse cx="3" cy="22" rx="5.5" ry="13" fill="#E2B93B" /></g>
+            <g transform="translate(240 34)"><path d="M0 78 V6" stroke="#2A5E34" strokeWidth="4" /><path d="M0 54 C-22 48 -30 32 -32 18 C-14 22 -2 36 0 54Z" /><path d="M0 42 C22 34 30 18 36 4 C16 10 2 26 0 42Z" /><ellipse cx="4" cy="24" rx="6" ry="14" fill="#E2B93B" /></g>
+            <g transform="translate(300 48)"><path d="M0 64 V6" stroke="#2A5E34" strokeWidth="4" /><path d="M0 44 C-18 38 -24 26 -26 14 C-10 18 -2 28 0 44Z" /><path d="M0 34 C18 28 24 14 28 4 C12 8 2 20 0 34Z" /></g>
+          </g>
+          <g stroke="#6FA255" strokeWidth="2" fill="none" opacity=".8"><path d="M0 96 C100 86 220 94 358 86" /><path d="M0 106 C110 98 230 104 358 100" /></g>
+        </symbol>
+        <symbol id="campo-gen" viewBox="0 0 358 112" preserveAspectRatio="xMidYMid slice">
+          <rect width="358" height="112" fill="#E4EEE5" />
+          <circle cx="300" cy="28" r="16" fill="#F6D77A" />
+          <path d="M0 62 C80 46 160 56 240 50 S330 44 358 48 V112 H0Z" fill="#B9D6B4" />
+          <path d="M0 84 C90 70 170 80 260 74 S330 70 358 74 V112 H0Z" fill="#8DBB6A" />
+          <g stroke="#6FA255" strokeWidth="2" fill="none" opacity=".8"><path d="M0 96 C100 86 220 94 358 86" /><path d="M0 106 C110 98 230 104 358 100" /></g>
+          <g fill="#3F8148"><path d="M170 92 q10-26 30-24 q-4 20-30 24z" /><path d="M190 96 q-4-22-26-24 q-2 16 26 24z" fill="#2F6B3A" /></g>
+        </symbol>
+      </defs>
+    </svg>
+  );
+}
 
 function Vacio({ titulo, texto, boton, onClick, icono }) {
   return (
@@ -1568,7 +1697,7 @@ function PantallaGastos({ estado, abrir }) {
   if (estado.gastos.length === 0) {
     return (
       <>
-        <h1 className="titulo">Gastos</h1>
+        <Cabecera peq="Mi finca" titulo="Gastos" lema="Cada peso de la siembra, anotado." />
         <Vacio icono="gastos" titulo="Aún no hay gastos"
           texto={estado.siembras.length === 0
             ? "Para anotar gastos, primero crea un cultivo y su siembra."
@@ -1580,8 +1709,8 @@ function PantallaGastos({ estado, abrir }) {
   }
   return (
     <>
-      <h1 className="titulo">Gastos</h1>
-      <div className="tarjeta">
+      <Cabecera peq="Mi finca" titulo="Gastos" lema="Cada peso de la siembra, anotado." />
+      <div className="tarjeta total-g">
         <div className="sub">{hayFiltro ? "Total con los filtros" : "Total gastado"}</div>
         <div className="cifra-grande">{cop(total)}</div>
         <div className="sub">{plural(lista.length, "gasto", "gastos")}</div>
@@ -1618,15 +1747,19 @@ function PantallaGastos({ estado, abrir }) {
       ) : null}
       {lista.length === 0 ? (
         <div className="vacio"><p>No hay gastos con esa búsqueda o esos filtros.</p></div>
-      ) : lista.slice(0, limite).map((g) => (
-        <button key={g.id} className="fila" onClick={() => abrir({ tipo: "detalle", clase: "gasto", id: g.id })}>
-          <div className="fila-izq">
-            <div className="fila-titulo">{g.categoria}</div>
-            {g.nota ? <div className="fila-sub">{g.nota}</div> : null}
-            <div className="fila-sub">{fmtFecha(g.fecha)} · {destinoGasto(estado, g)}</div>
-          </div>
-          <div className="fila-der">{cop(g.valor)}{g.foto ? <span className="sub"><Icono n="foto" tam={16} /></span> : null}</div>
-        </button>
+      ) : lista.slice(0, limite).map((g, i, arr) => (
+        <React.Fragment key={g.id}>
+          {i === 0 || arr[i - 1].fecha !== g.fecha ? <div className="dia">{g.fecha === hoyISO() ? "Hoy · " : ""}{fmtFecha(g.fecha)}</div> : null}
+          <button className="fila" onClick={() => abrir({ tipo: "detalle", clase: "gasto", id: g.id })}>
+            <div className={"ico i-" + iconoCat(g.categoria)}><Icono n={iconoCat(g.categoria)} tam={23} /></div>
+            <div className="fila-izq">
+              <div className="fila-titulo">{g.categoria}</div>
+              {g.nota ? <div className="fila-sub">{g.nota}</div> : null}
+              <div className="fila-sub">{destinoGasto(estado, g)}</div>
+            </div>
+            <div className="fila-der">{cop(g.valor)}{g.foto ? <span className="sub"><Icono n="foto" tam={16} /></span> : null}</div>
+          </button>
+        </React.Fragment>
       ))}
       {lista.length > limite ? <button className="boton boton-sec boton-bloque" onClick={() => setLimite(limite + 60)}>Ver más gastos</button> : null}
     </>
@@ -1639,7 +1772,7 @@ function PantallaCultivos({ estado, abrir }) {
   if (estado.cultivos.length === 0) {
     return (
       <>
-        <h1 className="titulo">Cultivos</h1>
+        <Cabecera peq="Lo que está sembrado" titulo="Cultivos" lema="Ahuyama y maíz, lote por lote." />
         <Vacio titulo="Aún no hay cultivos" texto="Crea tu primer cultivo, por ejemplo Ahuyama o Maíz. Después le agregas cada siembra."
           boton="Crear cultivo" onClick={() => abrir({ tipo: "cultivo" })} />
       </>
@@ -1647,7 +1780,7 @@ function PantallaCultivos({ estado, abrir }) {
   }
   return (
     <>
-      <h1 className="titulo">Cultivos</h1>
+      <Cabecera peq="Lo que está sembrado" titulo="Cultivos" lema="Ahuyama y maíz, lote por lote." />
       <p className="subtitulo">Cada cultivo puede tener varias siembras al año.</p>
       <div className="herramientas">
         <button className="boton boton-sec boton-crece" onClick={() => abrir({ tipo: "cultivo" })}>Nuevo cultivo</button>
@@ -1656,7 +1789,9 @@ function PantallaCultivos({ estado, abrir }) {
         const mias = filas.filter((x) => x.siembra.cultivoId === c.id);
         const ha = sumar(mias, "hectareas");
         return (
-          <div className="tarjeta" key={c.id}>
+          <div className="tarjeta cul" key={c.id}>
+            <div className="cul-arte"><svg aria-hidden="true"><use href={"#campo-" + tipoCultivo(c.nombre)} /></svg></div>
+            <div className="cul-info">
             <button className="fila" style={{ border: 0, padding: 0, minHeight: 0, background: "transparent", marginBottom: 8 }}
               onClick={() => abrir({ tipo: "detalle", clase: "cultivo", id: c.id })}>
               <div className="fila-izq">
@@ -1676,6 +1811,7 @@ function PantallaCultivos({ estado, abrir }) {
               </button>
             ))}
             <button className="boton boton-sec boton-bloque" onClick={() => abrir({ tipo: "siembra" })}>Agregar siembra</button>
+            </div>
           </div>
         );
       })}
@@ -1692,7 +1828,7 @@ function PantallaResumen({ estado, abrir }) {
   if (estado.gastos.length + estado.cosechas.length === 0) {
     return (
       <>
-        <h1 className="titulo">Resumen</h1>
+        <Cabecera peq="Cómo va la cosecha" titulo="Resumen" lema="Lo que entró y lo que salió." />
         <Vacio icono="resumen" titulo="Aún no hay números" texto="Cuando registres gastos y cosechas, aquí verás cuánto va gastado y cuánta utilidad queda."
           boton={estado.siembras.length === 0 ? "Crear cultivo" : "Registrar gasto"}
           onClick={() => abrir({ tipo: estado.siembras.length === 0 ? "cultivo" : "gasto" })} />
@@ -1704,8 +1840,9 @@ function PantallaResumen({ estado, abrir }) {
   const maxM = Math.max.apply(null, meses.map((x) => Math.max(x.gastos, x.ingresos)).concat([1]));
   return (
     <>
-      <h1 className="titulo">Resumen</h1>
-      <div className="tarjeta">
+      <Cabecera peq="Cómo va la cosecha" titulo="Resumen" lema="Lo que entró y lo que salió." />
+      <div className="tarjeta util">
+        <svg className="util-marca" viewBox="0 0 120 90" aria-hidden="true"><g fill="#fff"><path d="M60 88 V30" stroke="#fff" strokeWidth="4" /><path d="M60 62 C36 56 28 40 26 24 C46 28 58 44 60 62Z" /><path d="M60 50 C84 42 92 26 98 10 C76 16 62 32 60 50Z" /><ellipse cx="64" cy="26" rx="7" ry="17" /></g></svg>
         <div className="sub">Utilidad de los cultivos</div>
         <div className={"cifra-grande " + claseSigno(g.utilidad)}>{cop(g.utilidad)}</div>
         <div className="renglon" style={{ marginTop: 10 }}>
@@ -1716,6 +1853,7 @@ function PantallaResumen({ estado, abrir }) {
         </div>
       </div>
       <div className="tarjeta">
+        <svg className="hoja-deco" aria-hidden="true"><use href="#hoja" /></svg>
         <div className="renglon"><span className="sub">Inversión de la finca</span><span className="cifra">{cop(g.inversion)}</span></div>
         <div className="renglon"><span className="sub">Saldo total (entró menos salió)</span><span className={"cifra " + claseSigno(g.saldo)}>{cop(g.saldo)}</span></div>
       </div>
@@ -1724,8 +1862,8 @@ function PantallaResumen({ estado, abrir }) {
       <div className="tarjeta">
         {porCultivo.length === 0 ? <div className="sub">Aún no hay siembras.</div> : porCultivo.map((x) => (
           <div className="bloque-barra" key={x.cultivo.id}>
-            <div className="renglon"><b>{x.cultivo.nombre}</b><span className="cifra">{cop(x.gastos)}</span></div>
-            <div className="barra"><i style={{ width: Math.max(2, Math.round((x.gastos / maxC) * 100)) + "%" }} /></div>
+            <div className="renglon"><b><span className="punto-c" style={{ background: COLOR_CULTIVO[tipoCultivo(x.cultivo.nombre)] }} />{x.cultivo.nombre}</b><span className="cifra">{cop(x.gastos)}</span></div>
+            <div className="barra"><i style={{ width: Math.max(2, Math.round((x.gastos / maxC) * 100)) + "%", background: COLOR_CULTIVO[tipoCultivo(x.cultivo.nombre)] }} /></div>
           </div>
         ))}
       </div>
@@ -1763,7 +1901,7 @@ function PantallaCosecha({ estado, abrir }) {
   if (estado.cosechas.length === 0) {
     return (
       <>
-        <h1 className="titulo">Cosecha</h1>
+        <Cabecera peq="Lo que dio la tierra" titulo="Cosecha" lema="Cuánto se cosechó y a cómo se vendió." />
         <Vacio icono="cosecha" titulo="Aún no hay cosechas"
           texto={estado.siembras.length === 0 ? "Primero crea un cultivo y su siembra." : "Anota cuánto se cosechó y a qué precio se vendió. La utilidad se calcula sola."}
           boton={estado.siembras.length === 0 ? "Crear cultivo" : "Registrar cosecha"}
@@ -1773,10 +1911,10 @@ function PantallaCosecha({ estado, abrir }) {
   }
   return (
     <>
-      <h1 className="titulo">Cosecha</h1>
+      <Cabecera peq="Lo que dio la tierra" titulo="Cosecha" lema="Cuánto se cosechó y a cómo se vendió." />
       {porCultivo.map((x) => (
         <div className="tarjeta" key={x.cultivo.id}>
-          <div className="renglon"><b style={{ fontSize: 18 }}>{x.cultivo.nombre}</b><span className="sub">{fmtNum(x.hectareas)} ha</span></div>
+          <div className="renglon"><b style={{ fontSize: 18 }}><span className="punto-c" style={{ background: COLOR_CULTIVO[tipoCultivo(x.cultivo.nombre)] }} />{x.cultivo.nombre}</b><span className="sub">{fmtNum(x.hectareas)} ha</span></div>
           <div className={"cifra-grande " + claseSigno(x.utilidad)} style={{ fontSize: 28, marginTop: 4 }}>{cop(x.utilidad)}</div>
           <div className="sub">utilidad · {cop(x.utilidadHa)} por hectárea</div>
           <div className="renglon" style={{ marginTop: 8 }}><span className="sub">Ingresos</span><span className="cifra">{cop(x.ingresos)}</span></div>
@@ -1813,9 +1951,10 @@ function PantallaMas({ estado, acciones, abrir }) {
     : "Aún no has hecho un respaldo.";
   return (
     <>
-      <h1 className="titulo">Más</h1>
+      <Cabecera peq="Tu finca" titulo="Más" lema="Respaldo y ajustes." />
       <div className="tarjeta">
-        <div style={{ fontSize: 20, fontWeight: 800 }}>Control de Cultivos</div>
+        <svg className="hoja-deco" aria-hidden="true"><use href="#hoja" /></svg>
+        <div style={{ fontSize: 20, fontWeight: 800, fontFamily: "var(--serif)" }}>Control de Cultivos</div>
         <div className="sub">Ahuyama y maíz · versión {APP_VERSION}</div>
       </div>
 
@@ -1977,6 +2116,7 @@ function App() {
 
   return (
     <div className="app">
+      <Simbolos />
       <main className="contenido">
         {ES_DEMO ? (
           <div className="banda banda-verde"><span>Modo demo: datos de ejemplo, no tocan los tuyos.</span><a href="./">Salir</a></div>
@@ -2015,7 +2155,7 @@ function App() {
         <div className="nav-in">
           {PESTANAS.map((p) => (
             <button key={p.id} onClick={() => setPestana(p.id)} aria-current={pestana === p.id ? "page" : undefined}>
-              <Icono n={p.id} />
+              <span className="pi"><Icono n={p.id} /></span>
               <span>{p.nombre}</span>
             </button>
           ))}

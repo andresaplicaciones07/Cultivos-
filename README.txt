@@ -1,6 +1,6 @@
 CONTROL DE CULTIVOS — Guía corta
 =================================
-Versión actual: 4
+Versión actual: 6
 
 PARA QUÉ SIRVE
 Llevar los gastos, cosechas e ingresos de ahuyama y maíz en 3 hectáreas, con la
@@ -55,3 +55,9 @@ NOVEDADES VERSIÓN 5
 - Gastos compartidos (por hectáreas) e inversión de la finca.
 - Crear, renombrar y borrar categorías. Botón "Editar nombre" en Cultivos.
 - Un respaldo de la versión 5 no se puede importar en versiones anteriores.
+
+
+NOVEDADES VERSIÓN 6
+- Nuevo diseño de finca: paisaje con maíz y ahuyamas en cada pantalla, colores de tierra,
+  ahuyama y maíz, íconos de color por categoría de gasto, gastos agrupados por día y
+  tarjetas de cultivo con ilustración. Los datos y respaldos no cambian.
