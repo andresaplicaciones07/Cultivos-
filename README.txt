@@ -49,3 +49,9 @@ v4 — Si la app abre vacía, avisa y ofrece restaurar el respaldo. El importado
      icon-512.png. Se quitó el correo de este archivo público.
 v2 y v3 — Mejoras internas.
 v1 — Primera versión.
+
+
+NOVEDADES VERSIÓN 5
+- Gastos compartidos (por hectáreas) e inversión de la finca.
+- Crear, renombrar y borrar categorías. Botón "Editar nombre" en Cultivos.
+- Un respaldo de la versión 5 no se puede importar en versiones anteriores.

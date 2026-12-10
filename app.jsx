@@ -7,10 +7,11 @@
    ===================================================================== */
 
 // ---------- CONSTANTES ----------
-const APP_VERSION = 4;
+const APP_VERSION = 5;
 const CLAVE = "cultivos-data";
 const CLAVE_DEMO = "cultivos-data-demo";
-const ESQUEMA_ACTUAL = 1;
+const ESQUEMA_ACTUAL = 2;
+const COMP = "_comp", FINCA = "_finca"; // gasto compartido / inversión de la finca
 const ES_DEMO = (typeof location !== "undefined") &&
   new URLSearchParams(location.search).get("demo") === "1";
 const CLAVE_ACTUAL = ES_DEMO ? CLAVE_DEMO : CLAVE;
@@ -216,13 +217,19 @@ function reducirFoto(archivo) {
 function estadoVacio() {
   return {
     esquema: ESQUEMA_ACTUAL,
-    cultivos: [], siembras: [], gastos: [], cosechas: [],
+    cultivos: [], siembras: [], gastos: [], cosechas: [], categorias: CATEGORIAS.slice(),
     config: { ultimoRespaldo: null, creado: new Date().toISOString() }
   };
 }
 
 // MIGRACIONES[n] convierte los datos de la versión n a la n+1. Hoy no hay ninguna.
 const MIGRACIONES = {};
+
+function listaCategorias(c, gastos) {
+  const l = Array.isArray(c) && c.length ? c.slice() : CATEGORIAS.slice();
+  gastos.forEach((g) => { if (typeof g.categoria === "string" && l.indexOf(g.categoria) < 0) l.push(g.categoria); });
+  return l;
+}
 
 function migrar(d) {
   let v = Number.isInteger(d.esquema) ? d.esquema : 1;
@@ -237,6 +244,7 @@ function migrar(d) {
     esquema: Number.isInteger(d.esquema) ? d.esquema : ESQUEMA_ACTUAL,
     cultivos: lista(d.cultivos), siembras: lista(d.siembras),
     gastos: lista(d.gastos), cosechas: lista(d.cosechas),
+    categorias: listaCategorias(d.categorias, lista(d.gastos)),
     config: {
       ultimoRespaldo: typeof cfg.ultimoRespaldo === "string" ? cfg.ultimoRespaldo : null,
       creado: typeof cfg.creado === "string" ? cfg.creado : new Date().toISOString()
@@ -359,8 +367,11 @@ function validarSiembra(entrada, estado, editandoId) {
 }
 
 function validarGasto(entrada, estado, editandoId) {
-  if (!estado.siembras.some((s) => s.id === entrada.siembraId)) return fallo("siembraId", "Elige la siembra.");
-  if (CATEGORIAS.indexOf(entrada.categoria) < 0) return fallo("categoria", "Elige la categoría.");
+  const existe = (id) => estado.siembras.some((s) => s.id === id);
+  const reparto = entrada.siembraId === COMP ? (entrada.reparto || []).filter(existe) : [];
+  if (entrada.siembraId === COMP) { if (reparto.length < 2) return fallo("siembraId", "Elige al menos dos siembras para repartir."); }
+  else if (entrada.siembraId !== FINCA && !existe(entrada.siembraId)) return fallo("siembraId", "Elige la siembra.");
+  if (estado.categorias.indexOf(entrada.categoria) < 0) return fallo("categoria", "Elige la categoría.");
   const f = validarFechaCampo(entrada.fecha, false); if (!f.ok) return f;
   const v = validarMonto(entrada.valor, "valor", "el valor", LIMITES.monto); if (!v.ok) return v;
   const nt = validarNota(entrada.nota); if (!nt.ok) return nt;
@@ -374,7 +385,7 @@ function validarGasto(entrada, estado, editandoId) {
     g.siembraId === entrada.siembraId && g.categoria === entrada.categoria && g.valor === valor);
   return {
     ok: true,
-    datos: { fecha: entrada.fecha, siembraId: entrada.siembraId, categoria: entrada.categoria, valor: valor, nota: nt.nota, foto: foto },
+    datos: { fecha: entrada.fecha, siembraId: entrada.siembraId, categoria: entrada.categoria, valor: valor, nota: nt.nota, foto: foto, reparto: reparto },
     aviso: igual ? "Ya hay un gasto igual ese día. ¿Es otro distinto?" : null
   };
 }
@@ -410,6 +421,24 @@ function nombreCultivo(estado, cultivoId) {
 function etiquetaSiembra(estado, s) {
   return nombreCultivo(estado, s.cultivoId) + " · " + fmtFecha(s.fecha);
 }
+// Parte de un gasto que le toca a una siembra (los compartidos van por hectáreas; el último recibe el redondeo)
+function parteDe(estado, g, siembraId) {
+  if (g.siembraId !== COMP) return g.siembraId === siembraId ? g.valor : 0;
+  const l = estado.siembras.filter((s) => (g.reparto || []).indexOf(s.id) >= 0);
+  const i = l.findIndex((s) => s.id === siembraId);
+  if (i < 0) return 0;
+  const ha = sumar(l, "hectareas");
+  const cuota = (s) => Math.floor((g.valor * s.hectareas) / ha);
+  return i < l.length - 1 ? cuota(l[i]) : g.valor - l.slice(0, -1).reduce((a, s) => a + cuota(s), 0);
+}
+function compartidosDe(estado, siembraId) {
+  return estado.gastos.filter((g) => g.siembraId === COMP && (g.reparto || []).indexOf(siembraId) >= 0).length;
+}
+function destinoGasto(estado, g) {
+  if (g.siembraId === FINCA) return "Inversión de la finca";
+  if (g.siembraId === COMP) return "Compartido";
+  return chipSiembra(estado, g.siembraId);
+}
 function contarRelacionados(estado, siembraId) {
   return {
     gastos: estado.gastos.filter((g) => g.siembraId === siembraId).length,
@@ -423,12 +452,14 @@ function contarSiembras(estado, cultivoId) {
 function resumenGeneral(estado) {
   const gastos = sumar(estado.gastos, "valor");
   const ingresos = sumar(estado.cosechas, "total");
-  return { gastos: gastos, ingresos: ingresos, utilidad: ingresos - gastos };
+  const inversion = sumar(estado.gastos.filter((g) => g.siembraId === FINCA), "valor");
+  return { gastos: gastos, ingresos: ingresos, inversion: inversion, deCultivos: gastos - inversion,
+    utilidad: ingresos - (gastos - inversion), saldo: ingresos - gastos };
 }
 
 function resumenPorSiembra(estado) {
   return estado.siembras.map((s) => {
-    const gastos = sumar(estado.gastos.filter((x) => x.siembraId === s.id), "valor");
+    const gastos = estado.gastos.reduce((a, g) => a + parteDe(estado, g, s.id), 0);
     const ingresos = sumar(estado.cosechas.filter((x) => x.siembraId === s.id), "total");
     const ha = Number(s.hectareas) || 0;
     return {
@@ -455,7 +486,7 @@ function resumenPorCultivo(estado) {
 // filtro opcional: { siembraId, cultivoId, desde, hasta }
 function gastosPorCategoria(estado, filtro) {
   const lista = filtrarGastos(estado, filtro || {});
-  return CATEGORIAS.map((cat) => ({
+  return estado.categorias.map((cat) => ({
     categoria: cat, total: sumar(lista.filter((g) => g.categoria === cat), "valor")
   })).filter((x) => x.total > 0).sort((a, b) => b.total - a.total);
 }
@@ -485,13 +516,12 @@ function filtrarGastos(estado, f) {
   return estado.gastos
     .map((g, i) => ({ g: g, i: i }))
     .filter(({ g }) => {
-      if (!coincideSiembra(estado, f, g.siembraId)) return false;
+      if (f.siembraId && g.siembraId !== f.siembraId && (g.reparto || []).indexOf(f.siembraId) < 0) return false;
       if (f.categoria && g.categoria !== f.categoria) return false;
       if (f.desde && g.fecha < f.desde) return false;
       if (f.hasta && g.fecha > f.hasta) return false;
       if (q) {
-        const s = estado.siembras.find((x) => x.id === g.siembraId);
-        const pajar = norm([g.nota, g.categoria, s ? etiquetaSiembra(estado, s) : "", g.valor].join(" "));
+        const pajar = norm([g.nota, g.categoria, destinoGasto(estado, g), g.valor].join(" "));
         if (pajar.indexOf(q) < 0) return false;
       }
       return true;
@@ -643,12 +673,18 @@ function describirDatos(e) {
   return partes.join(", ");
 }
 
+function gastoRefOk(g, sie) {
+  if (g.siembraId === FINCA) return true;
+  if (g.siembraId === COMP) return Array.isArray(g.reparto) && g.reparto.length > 0 && g.reparto.every((id) => sie[id]);
+  return !!sie[g.siembraId];
+}
+
 function referenciasOk(e) {
   const cult = Object.create(null), sie = Object.create(null);
   e.cultivos.forEach((c) => { cult[c.id] = true; });
   e.siembras.forEach((s) => { sie[s.id] = true; });
   return e.siembras.every((s) => cult[s.cultivoId]) &&
-    e.gastos.every((g) => sie[g.siembraId]) &&
+    e.gastos.every((g) => gastoRefOk(g, sie)) &&
     e.cosechas.every((h) => sie[h.siembraId]);
 }
 
@@ -745,6 +781,8 @@ function crearAcciones(obtener, aplicar, avisar) {
       const e = obtener();
       const s = e.siembras.find((x) => x.id === id);
       if (!s) return fallar({}, "Esa siembra ya no existe.");
+      const n = compartidosDe(e, id);
+      if (n) return fallar({}, "Esta siembra participa en " + plural(n, "gasto compartido", "gastos compartidos") + ". Edítalos primero.");
       return borrarConPaquete({
         siembras: [s],
         gastos: e.gastos.filter((g) => g.siembraId === id),
@@ -758,6 +796,25 @@ function crearAcciones(obtener, aplicar, avisar) {
       const n = contarSiembras(e, id);
       if (n > 0) return fallar({}, "Este cultivo tiene " + plural(n, "siembra", "siembras") + ". Bórralas primero.");
       return borrarConPaquete({ cultivos: [c] }, "Cultivo borrado.");
+    },
+
+    // anterior "" = crear · nueva null = borrar · si no, renombrar
+    cambiarCategoria: (anterior, nueva) => {
+      const e = obtener();
+      const nombre = nueva === null ? null : limpiarTexto(nueva);
+      if (nombre !== null) {
+        if (!nombre || nombre.length > LIMITES.nombre) return fallar({}, "Escribe un nombre de máximo " + LIMITES.nombre + " letras.");
+        if (e.categorias.some((c) => c !== anterior && norm(c) === norm(nombre))) return fallar({}, "Ya existe esa categoría.");
+      } else if (e.gastos.some((g) => g.categoria === anterior) || e.categorias.length < 2) {
+        return fallar({}, "No se puede borrar: tiene gastos o es la única.");
+      }
+      const categorias = !anterior ? e.categorias.concat([nombre])
+        : e.categorias.map((c) => (c === anterior ? nombre : c)).filter((c) => c !== null);
+      const gastos = nombre === null ? e.gastos : e.gastos.map((g) => (anterior && g.categoria === anterior ? Object.assign({}, g, { categoria: nombre }) : g));
+      const r = aplicar(Object.assign({}, e, { categorias: categorias, gastos: gastos }));
+      if (!r.ok) return fallar(r);
+      avisar(nombre === null ? "Categoría borrada." : "Categoría guardada.");
+      return { ok: true, nombre: nombre };
     },
 
     // ---- Respaldo ----
@@ -863,11 +920,11 @@ const LIMPIAR_FILA = {
     (f.estado === "activa" || f.estado === "cerrada") && notaOk(f.nota)
     ? { id: f.id, cultivoId: f.cultivoId, fecha: f.fecha, hectareas: f.hectareas, estado: f.estado, nota: textoONada(f.nota) } : null),
   gastos: (f) => (esIdOk(f.id) && esIdOk(f.siembraId) && esFechaValida(f.fecha) &&
-    CATEGORIAS.indexOf(f.categoria) >= 0 && esNumeroOk(f.valor) && f.valor >= 0 && f.valor <= LIMITES.monto &&
+    esTextoOk(f.categoria, LIMITES.nombre) && f.categoria.trim() !== "" && esNumeroOk(f.valor) && f.valor >= 0 && f.valor <= LIMITES.monto &&
     notaOk(f.nota) &&
     (f.foto === undefined || f.foto === null || f.foto === "" ||
       (typeof f.foto === "string" && f.foto.indexOf("data:image/") === 0 && f.foto.length <= LIMITES.fotoChars * 1.5))
-    ? { id: f.id, fecha: f.fecha, siembraId: f.siembraId, categoria: f.categoria, valor: f.valor, nota: textoONada(f.nota), foto: textoONada(f.foto) } : null),
+    ? { id: f.id, fecha: f.fecha, siembraId: f.siembraId, categoria: f.categoria, valor: f.valor, nota: textoONada(f.nota), foto: textoONada(f.foto), reparto: Array.isArray(f.reparto) ? f.reparto.filter(esIdOk) : [] } : null),
   cosechas: (f) => (esIdOk(f.id) && esIdOk(f.siembraId) && esFechaValida(f.fecha) &&
     esNumeroOk(f.cantidad) && f.cantidad > 0 && UNIDADES.indexOf(f.unidad) >= 0 &&
     esNumeroOk(f.precio) && f.precio >= 0 && esNumeroOk(f.total) && f.total >= 0 && f.total <= LIMITES.monto * 10 &&
@@ -890,7 +947,10 @@ function validarRespaldo(texto) {
   if (d.config !== undefined && (!d.config || typeof d.config !== "object" || Array.isArray(d.config))) {
     return { ok: false, error: "La copia está dañada (configuración)" };
   }
-  if (Number.isInteger(d.esquema) && d.esquema < ESQUEMA_ACTUAL) d = migrar(d);
+  if (d.categorias !== undefined && (!Array.isArray(d.categorias) || d.categorias.length > 200 ||
+    !d.categorias.every((c) => esTextoOk(c, LIMITES.nombre) && c.trim() !== ""))) {
+    return { ok: false, error: "La copia está dañada (categorías)" };
+  }
 
   const limpio = { esquema: ESQUEMA_ACTUAL };
   for (const k of LISTAS_RESPALDO) {
@@ -910,9 +970,10 @@ function validarRespaldo(texto) {
     limpio.cultivos.forEach((c) => { cult[c.id] = true; });
     limpio.siembras.forEach((s) => { sie[s.id] = true; });
     const donde = !limpio.siembras.every((s) => cult[s.cultivoId]) ? "siembras" :
-      !limpio.gastos.every((g) => sie[g.siembraId]) ? "gastos" : "cosechas";
+      !limpio.gastos.every((g) => gastoRefOk(g, sie)) ? "gastos" : "cosechas";
     return { ok: false, error: "La copia está dañada (" + donde + ")" };
   }
+  limpio.categorias = listaCategorias(d.categorias, limpio.gastos);
   const cfg = d.config || {};
   limpio.config = {
     ultimoRespaldo: typeof cfg.ultimoRespaldo === "string" && isFinite(Date.parse(cfg.ultimoRespaldo)) ? cfg.ultimoRespaldo : null,
@@ -1106,8 +1167,11 @@ function FormGasto({ estado, acciones, editando, onCerrar, abrir }) {
   const porDefecto = () => { const o = siembrasOrdenadas(estado)[0]; return o ? o.id : ""; };
   const { f, poner, error, setError, err } = useCampos(editando ? {
     fecha: editando.fecha, siembraId: editando.siembraId, categoria: editando.categoria,
-    valor: String(editando.valor), nota: editando.nota || "", foto: editando.foto || ""
-  } : { fecha: hoyISO(), siembraId: porDefecto(), categoria: "", valor: "", nota: "", foto: "" });
+    valor: String(editando.valor), nota: editando.nota || "", foto: editando.foto || "", reparto: editando.reparto || []
+  } : { fecha: hoyISO(), siembraId: porDefecto(), categoria: "", valor: "", nota: "", foto: "",
+    reparto: estado.siembras.filter((s) => s.estado !== "cerrada").map((s) => s.id) });
+  const [nuevaCat, setNuevaCat] = useState(null);
+  const tipo = f.siembraId === COMP ? "Compartido" : f.siembraId === FINCA ? "Inversión finca" : "Un cultivo";
   const [procesando, setProcesando] = useState(false);
   const [viendoFoto, setViendoFoto] = useState(false);
   const n = parseNumero(f.valor);
@@ -1126,7 +1190,7 @@ function FormGasto({ estado, acciones, editando, onCerrar, abrir }) {
     if (!r.ok) { setError(r); return; }
     onCerrar();
   };
-  if (estado.siembras.length === 0) {
+  if (estado.siembras.length === 0 && !editando) {
     return <Hoja titulo="Nuevo gasto" onCerrar={onCerrar}><SinSiembras abrir={abrir} /></Hoja>;
   }
   return (
@@ -1138,10 +1202,26 @@ function FormGasto({ estado, acciones, editando, onCerrar, abrir }) {
         {isFinite(n) && n > 0 ? <div className="campo-total">{cop(n)}</div> : null}
       </Campo>
       <Campo etiqueta="Categoría" error={err("categoria")}>
-        <Chips opciones={CATEGORIAS} valor={f.categoria} onElegir={(v) => poner("categoria", v)} />
+        <Chips opciones={estado.categorias} valor={f.categoria} onElegir={(v) => poner("categoria", v)} />
+        {nuevaCat === null ? <button className="boton boton-texto" onClick={() => setNuevaCat("")}>+ Nueva categoría</button> : (
+          <div className="herramientas" style={{ marginTop: 8 }}>
+            <input className="entrada" value={nuevaCat} maxLength={LIMITES.nombre} placeholder="Ej. Documentación" onChange={(e) => setNuevaCat(e.target.value)} />
+            <button className="boton boton-sec" onClick={() => { const r = acciones.cambiarCategoria("", nuevaCat); if (r.ok) { poner("categoria", r.nombre); setNuevaCat(null); } }}>Crear</button>
+          </div>
+        )}
       </Campo>
-      <Campo etiqueta="Siembra" error={err("siembraId")}>
-        <SelectorSiembra estado={estado} valor={f.siembraId} invalido={!!err("siembraId")} onCambiar={(v) => poner("siembraId", v)} />
+      <Campo etiqueta="¿Para qué es?" error={err("siembraId")}
+        ayuda={tipo === "Compartido" ? "Se reparte según las hectáreas de las siembras marcadas." : tipo === "Inversión finca" ? "Escrituras, herramientas. No resta utilidad a los cultivos." : null}>
+        <Chips opciones={["Un cultivo", "Compartido", "Inversión finca"]} valor={tipo}
+          onElegir={(v) => poner("siembraId", v === "Compartido" ? COMP : v === "Inversión finca" ? FINCA : porDefecto())} />
+        <div style={{ marginTop: 10 }}>
+          {tipo === "Un cultivo" ? <SelectorSiembra estado={estado} valor={f.siembraId} invalido={!!err("siembraId")} onCambiar={(v) => poner("siembraId", v)} /> : null}
+          {tipo === "Compartido" ? <div className="chips">{siembrasOrdenadas(estado).map((s) => {
+            const on = f.reparto.indexOf(s.id) >= 0;
+            return <button key={s.id} type="button" className="chip" aria-pressed={on}
+              onClick={() => poner("reparto", on ? f.reparto.filter((x) => x !== s.id) : f.reparto.concat([s.id]))}>{textoOpcionSiembra(estado, s)}</button>;
+          })}</div> : null}
+        </div>
       </Campo>
       <Campo etiqueta="Fecha" error={err("fecha")}>
         <input type="date" className="entrada" value={f.fecha} max={hoyISO()} aria-invalid={!!err("fecha")}
@@ -1306,6 +1386,18 @@ function ModalBorrarDatos({ estado, acciones, onCerrar }) {
   );
 }
 
+function FilaCategoria({ nombre, acciones }) {
+  const [v, setV] = useState(nombre);
+  return (
+    <div className="herramientas">
+      <input className="entrada" aria-label={"Categoría " + nombre} value={v} maxLength={LIMITES.nombre} onChange={(e) => setV(e.target.value)} />
+      {v !== nombre
+        ? <button className="boton boton-primario" onClick={() => acciones.cambiarCategoria(nombre, v)}>Guardar</button>
+        : <button className="boton boton-texto" onClick={() => acciones.cambiarCategoria(nombre, null)}>Borrar</button>}
+    </div>
+  );
+}
+
 // Router de ventanas. La Parte D guarda un "modal" en su estado y lo pasa aquí.
 //   abrir({ tipo: "gasto" | "cosecha" | "siembra" | "cultivo", editando?: registro })
 //   abrir({ tipo: "confirmar", titulo, texto, textoBoton, peligro, alConfirmar })
@@ -1313,6 +1405,10 @@ function ModalBorrarDatos({ estado, acciones, onCerrar }) {
 function Modales({ modal, cerrar, abrir, estado, acciones }) {
   if (!modal) return null;
   switch (modal.tipo) {
+    case "categorias": return <Hoja titulo="Categorías" onCerrar={cerrar}>
+      <p className="sub">Cambia un nombre y toca Guardar. Las nuevas se crean al registrar un gasto.</p>
+      {estado.categorias.map((c) => <FilaCategoria key={c} nombre={c} acciones={acciones} />)}
+    </Hoja>;
     case "cultivo": return <FormCultivo acciones={acciones} editando={modal.editando} onCerrar={cerrar} />;
     case "siembra": return <FormSiembra estado={estado} acciones={acciones} editando={modal.editando} onCerrar={cerrar} abrir={abrir} />;
     case "gasto": return <FormGasto estado={estado} acciones={acciones} editando={modal.editando} onCerrar={cerrar} abrir={abrir} />;
@@ -1502,13 +1598,15 @@ function PantallaGastos({ estado, abrir }) {
           <Campo etiqueta="Siembra">
             <select className="entrada" value={f.siembraId} onChange={(e) => poner("siembraId", e.target.value)}>
               <option value="">Todas las siembras</option>
+              <option value={COMP}>Compartidos</option>
+              <option value={FINCA}>Inversión de la finca</option>
               {siembrasOrdenadas(estado).map((s) => <option key={s.id} value={s.id}>{textoOpcionSiembra(estado, s)}</option>)}
             </select>
           </Campo>
           <Campo etiqueta="Categoría">
             <select className="entrada" value={f.categoria} onChange={(e) => poner("categoria", e.target.value)}>
               <option value="">Todas las categorías</option>
-              {CATEGORIAS.map((c) => <option key={c} value={c}>{c}</option>)}
+              {estado.categorias.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </Campo>
           <div className="filtros-fechas">
@@ -1525,7 +1623,7 @@ function PantallaGastos({ estado, abrir }) {
           <div className="fila-izq">
             <div className="fila-titulo">{g.categoria}</div>
             {g.nota ? <div className="fila-sub">{g.nota}</div> : null}
-            <div className="fila-sub">{fmtFecha(g.fecha)} · {chipSiembra(estado, g.siembraId)}</div>
+            <div className="fila-sub">{fmtFecha(g.fecha)} · {destinoGasto(estado, g)}</div>
           </div>
           <div className="fila-der">{cop(g.valor)}{g.foto ? <span className="sub"><Icono n="foto" tam={16} /></span> : null}</div>
         </button>
@@ -1565,7 +1663,7 @@ function PantallaCultivos({ estado, abrir }) {
                 <div className="fila-titulo" style={{ fontSize: 20 }}>{c.nombre}</div>
                 <div className="fila-sub">{mias.length === 0 ? "Sin siembras todavía" : plural(mias.length, "siembra", "siembras") + " · " + fmtNum(ha) + " ha en total"}</div>
               </div>
-              <span className="sub">Editar</span>
+              <span className="insignia">Editar nombre</span>
             </button>
             {mias.map((x) => (
               <button key={x.siembra.id} className="fila" onClick={() => abrir({ tipo: "detalle", clase: "siembra", id: x.siembra.id })}>
@@ -1608,14 +1706,18 @@ function PantallaResumen({ estado, abrir }) {
     <>
       <h1 className="titulo">Resumen</h1>
       <div className="tarjeta">
-        <div className="sub">Utilidad total</div>
+        <div className="sub">Utilidad de los cultivos</div>
         <div className={"cifra-grande " + claseSigno(g.utilidad)}>{cop(g.utilidad)}</div>
         <div className="renglon" style={{ marginTop: 10 }}>
-          <span className="sub">Gastado</span><span className="cifra">{cop(g.gastos)}</span>
+          <span className="sub">Gastos de cultivos</span><span className="cifra">{cop(g.deCultivos)}</span>
         </div>
         <div className="renglon">
           <span className="sub">Ingresos por cosecha</span><span className="cifra">{cop(g.ingresos)}</span>
         </div>
+      </div>
+      <div className="tarjeta">
+        <div className="renglon"><span className="sub">Inversión de la finca</span><span className="cifra">{cop(g.inversion)}</span></div>
+        <div className="renglon"><span className="sub">Saldo total (entró menos salió)</span><span className={"cifra " + claseSigno(g.saldo)}>{cop(g.saldo)}</span></div>
       </div>
 
       <h2 className="seccion">Gastado por cultivo</h2>
@@ -1725,6 +1827,11 @@ function PantallaMas({ estado, acciones, abrir }) {
         <button className="boton boton-sec boton-bloque" onClick={() => abrir({ tipo: "importar" })}>Importar respaldo</button>
       </div>
 
+      <h2 className="seccion">Categorías de gastos</h2>
+      <div className="tarjeta">
+        <button className="boton boton-sec boton-bloque" onClick={() => abrir({ tipo: "categorias" })}>Editar categorías</button>
+      </div>
+
       <h2 className="seccion">Espacio en el celular</h2>
       <div className="tarjeta">
         <div className="renglon"><span>Usado por la app</span><span className="cifra">{uso.porcentaje}%</span></div>
@@ -1773,7 +1880,8 @@ function Detalle({ modal, estado, acciones, abrir, cerrar }) {
       <Hoja titulo="Gasto" onCerrar={cerrar}
         pie={pie(() => abrir({ tipo: "gasto", editando: g }), () => pedirBorrado(abrir, estado, acciones, "gasto", id))}>
         <div className="cifra-grande" style={{ marginBottom: 8 }}>{cop(g.valor)}</div>
-        <Filas filas={[["Categoría", g.categoria], ["Fecha", fmtFecha(g.fecha)], ["Siembra", chipSiembra(estado, g.siembraId)], ["Nota", g.nota]]} />
+        <Filas filas={[["Categoría", g.categoria], ["Fecha", fmtFecha(g.fecha)], ["Para", destinoGasto(estado, g)], ["Nota", g.nota]].concat(g.siembraId === COMP
+          ? g.reparto.map((sid) => [chipSiembra(estado, sid), cop(parteDe(estado, g, sid))]) : [])} />
         {g.foto ? <div style={{ marginTop: 12 }}><img className="foto-mini" style={{ width: 120, height: 120 }} src={g.foto} alt="Foto del recibo" onClick={() => abrir({ tipo: "foto", foto: g.foto })} /></div> : null}
       </Hoja>
     );
