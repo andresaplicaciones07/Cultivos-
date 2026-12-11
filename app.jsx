@@ -7,7 +7,7 @@
    ===================================================================== */
 
 // ---------- CONSTANTES ----------
-const APP_VERSION = 7;
+const APP_VERSION = 8;
 const CLAVE = "cultivos-data";
 const CLAVE_DEMO = "cultivos-data-demo";
 const ESQUEMA_ACTUAL = 2;
@@ -1552,8 +1552,6 @@ body{background-image:repeating-linear-gradient(172deg,rgba(47,107,58,.035) 0 2p
 .nav button[aria-current="page"]::before{content:none}
 .fab{background:linear-gradient(180deg,#388148,#2F6B3A)}
 /* ===== Inicio (v7) ===== */
-.nav button{font-size:11px}
-.nav .pi{width:48px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
 .ficha{border-radius:18px;padding:13px 14px;border:1px solid var(--borde);box-shadow:0 2px 6px rgba(70,60,20,.06)}
 .ficha .cifra-ficha{font-family:var(--serif);font-size:21px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
@@ -1561,8 +1559,6 @@ body{background-image:repeating-linear-gradient(172deg,rgba(47,107,58,.035) 0 2p
 .f-ing{background:var(--verde-cla);border-color:var(--verde-med)}.f-ing .cifra-ficha{color:var(--verde-osc)}
 .util .cifra-grande{font-size:38px;margin:2px 0 6px}
 .estado2{display:inline-flex;align-items:center;background:rgba(255,255,255,.18);border-radius:999px;padding:3px 12px;font-size:13px;font-weight:600;color:#fff}
-.sec-inicio{margin:18px 2px 10px;align-items:center}
-.sec-inicio .boton-texto{min-height:40px;padding:0 4px}
 .fab-ancho{left:max(16px,calc(50vw - 264px));justify-content:center;min-height:58px;font-size:18px;padding:0 22px}
 `;
 
@@ -1697,9 +1693,8 @@ function Vacio({ titulo, texto, boton, onClick, icono }) {
 }
 
 // ---------- Inicio (vistazo rápido) ----------
-function PantallaInicio({ estado, abrir, irA }) {
+function PantallaInicio({ estado, abrir }) {
   const g = useMemo(() => resumenGeneral(estado), [estado]);
-  const ultimos = useMemo(() => filtrarGastos(estado, { texto: "" }).slice(0, 3), [estado]);
   const fechaHoy = new Date().toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long" });
   const cab = <Cabecera peq={fechaHoy} titulo="Inicio" lema="Así va la finca hoy." />;
   if (estado.gastos.length + estado.cosechas.length === 0) {
@@ -1716,7 +1711,6 @@ function PantallaInicio({ estado, abrir, irA }) {
     );
   }
   const aviso = g.utilidad > 0 ? "▲ Vas ganando" : (g.utilidad < 0 ? "▼ Vas perdiendo" : "Vas parejo");
-  const ayer = sumarDias(hoyISO(), -1);
   return (
     <>
       {cab}
@@ -1730,60 +1724,40 @@ function PantallaInicio({ estado, abrir, irA }) {
         <div className="ficha f-gas"><div className="sub">Gastado</div><div className="cifra-ficha">{cop(g.deCultivos)}</div></div>
         <div className="ficha f-ing"><div className="sub">Ingresos</div><div className="cifra-ficha">{cop(g.ingresos)}</div></div>
       </div>
-      <div className="renglon sec-inicio">
-        <h2 className="seccion" style={{ margin: 0 }}>Últimos gastos</h2>
-        <button className="boton boton-texto" onClick={() => irA("gastos")}>Ver todos ›</button>
-      </div>
-      {ultimos.length === 0 ? <div className="vacio"><p>Aún no hay gastos anotados.</p></div> : ultimos.map((x) => (
-        <button key={x.id} className="fila" onClick={() => abrir({ tipo: "detalle", clase: "gasto", id: x.id })}>
-          <div className={"ico i-" + iconoCat(x.categoria)}><Icono n={iconoCat(x.categoria)} tam={23} /></div>
-          <div className="fila-izq">
-            <div className="fila-titulo">{x.categoria}</div>
-            <div className="fila-sub">{destinoGasto(estado, x)} · {x.fecha === hoyISO() ? "hoy" : (x.fecha === ayer ? "ayer" : fmtFecha(x.fecha))}</div>
-          </div>
-          <div className="fila-der">{cop(x.valor)}</div>
-        </button>
-      ))}
+      <h2 className="seccion">Gastos</h2>
+      <ListaGastos estado={estado} abrir={abrir} />
     </>
   );
 }
 
 // ---------- Gastos ----------
-function PantallaGastos({ estado, abrir }) {
+const LIM_GASTOS = 10; // gastos que se ven al abrir; "Ver más" muestra otros 30
+function ListaGastos({ estado, abrir }) {
   const [texto, setTexto] = useState("");
   const [verFiltros, setVerFiltros] = useState(false);
   const [f, setF] = useState({ siembraId: "", categoria: "", desde: "", hasta: "" });
-  const [limite, setLimite] = useState(60);
+  const [limite, setLimite] = useState(LIM_GASTOS);
   const lista = useMemo(() => filtrarGastos(estado, Object.assign({ texto: texto }, f)), [estado, texto, f]);
   const total = sumar(lista, "valor");
   const nFiltros = (f.siembraId ? 1 : 0) + (f.categoria ? 1 : 0) + (f.desde ? 1 : 0) + (f.hasta ? 1 : 0);
   const hayFiltro = nFiltros > 0 || texto.trim() !== "";
-  const poner = (k, v) => { setF((p) => Object.assign({}, p, { [k]: v })); setLimite(60); };
+  const poner = (k, v) => { setF((p) => Object.assign({}, p, { [k]: v })); setLimite(LIM_GASTOS); };
 
   if (estado.gastos.length === 0) {
-    return (
-      <>
-        <Cabecera peq="Mi finca" titulo="Gastos" lema="Cada peso de la siembra, anotado." />
-        <Vacio icono="gastos" titulo="Aún no hay gastos"
-          texto={estado.siembras.length === 0
-            ? "Para anotar gastos, primero crea un cultivo y su siembra."
-            : "Anota lo que te avise el encargado: mano de obra, abono, fumigación…"}
-          boton={estado.siembras.length === 0 ? "Crear cultivo" : "Registrar gasto"}
-          onClick={() => abrir({ tipo: estado.siembras.length === 0 ? "cultivo" : "gasto" })} />
-      </>
-    );
+    return <div className="vacio"><p>Aún no hay gastos anotados.</p></div>;
   }
   return (
     <>
-      <Cabecera peq="Mi finca" titulo="Gastos" lema="Cada peso de la siembra, anotado." />
-      <div className="tarjeta total-g">
-        <div className="sub">{hayFiltro ? "Total con los filtros" : "Total gastado"}</div>
-        <div className="cifra-grande">{cop(total)}</div>
-        <div className="sub">{plural(lista.length, "gasto", "gastos")}</div>
-      </div>
+      {hayFiltro ? (
+        <div className="tarjeta total-g">
+          <div className="sub">Total con los filtros</div>
+          <div className="cifra-grande">{cop(total)}</div>
+          <div className="sub">{plural(lista.length, "gasto", "gastos")}</div>
+        </div>
+      ) : null}
       <div className="herramientas">
         <input className="entrada" type="search" placeholder="Buscar gasto…" value={texto}
-          onChange={(e) => { setTexto(e.target.value); setLimite(60); }} aria-label="Buscar gasto" />
+          onChange={(e) => { setTexto(e.target.value); setLimite(LIM_GASTOS); }} aria-label="Buscar gasto" />
         <button className={"boton " + (nFiltros ? "boton-primario" : "boton-sec")} onClick={() => setVerFiltros(!verFiltros)}>
           Filtros{nFiltros ? " (" + nFiltros + ")" : ""}
         </button>
@@ -1808,7 +1782,7 @@ function PantallaGastos({ estado, abrir }) {
             <Campo etiqueta="Desde"><input type="date" className="entrada" value={f.desde} onChange={(e) => poner("desde", e.target.value)} /></Campo>
             <Campo etiqueta="Hasta"><input type="date" className="entrada" value={f.hasta} onChange={(e) => poner("hasta", e.target.value)} /></Campo>
           </div>
-          {nFiltros ? <button className="boton boton-sec boton-bloque" onClick={() => { setF({ siembraId: "", categoria: "", desde: "", hasta: "" }); setLimite(60); }}>Quitar filtros</button> : null}
+          {nFiltros ? <button className="boton boton-sec boton-bloque" onClick={() => { setF({ siembraId: "", categoria: "", desde: "", hasta: "" }); setLimite(LIM_GASTOS); }}>Quitar filtros</button> : null}
         </div>
       ) : null}
       {lista.length === 0 ? (
@@ -1827,7 +1801,7 @@ function PantallaGastos({ estado, abrir }) {
           </button>
         </React.Fragment>
       ))}
-      {lista.length > limite ? <button className="boton boton-sec boton-bloque" onClick={() => setLimite(limite + 60)}>Ver más gastos</button> : null}
+      {lista.length > limite ? <button className="boton boton-sec boton-bloque" onClick={() => setLimite(limite + 30)}>Ver más gastos</button> : null}
     </>
   );
 }
@@ -2139,7 +2113,6 @@ function Detalle({ modal, estado, acciones, abrir, cerrar }) {
 // =====================================================================
 const PESTANAS = [
   { id: "inicio", nombre: "Inicio" },
-  { id: "gastos", nombre: "Gastos" },
   { id: "cultivos", nombre: "Cultivos" },
   { id: "resumen", nombre: "Resumen" },
   { id: "cosecha", nombre: "Cosecha" },
@@ -2172,11 +2145,10 @@ function App() {
 
   const dias = diasSinRespaldo(estado);
   const uso = usoAlmacenamiento(estado);
-  const fab = { inicio: ["gasto", "Anotar un gasto"], gastos: ["gasto", "Gasto"], cultivos: ["siembra", "Siembra"], cosecha: ["cosecha", "Cosecha"] }[pestana];
+  const fab = { inicio: ["gasto", "Anotar un gasto"], cultivos: ["siembra", "Siembra"], cosecha: ["cosecha", "Cosecha"] }[pestana];
 
   let pantalla = null;
-  if (pestana === "inicio") pantalla = <PantallaInicio estado={estado} abrir={abrir} irA={setPestana} />;
-  else if (pestana === "gastos") pantalla = <PantallaGastos estado={estado} abrir={abrir} />;
+  if (pestana === "inicio") pantalla = <PantallaInicio estado={estado} abrir={abrir} />;
   else if (pestana === "cultivos") pantalla = <PantallaCultivos estado={estado} abrir={abrir} />;
   else if (pestana === "resumen") pantalla = <PantallaResumen estado={estado} abrir={abrir} />;
   else if (pestana === "cosecha") pantalla = <PantallaCosecha estado={estado} abrir={abrir} />;

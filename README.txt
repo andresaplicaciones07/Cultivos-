@@ -1,6 +1,6 @@
 CONTROL DE CULTIVOS — Guía corta
 =================================
-Versión actual: 7
+Versión actual: 8
 
 PARA QUÉ SIRVE
 Llevar los gastos, cosechas e ingresos de ahuyama y maíz en 3 hectáreas, con la
@@ -9,7 +9,7 @@ celular, sin nube ni cuentas.
 
 CÓMO SE USA
 - El encargado avisa por WhatsApp y tú registras en la app.
-- Pestañas: Gastos | Cultivos | Resumen | Cosecha | Más.
+- Pestañas: Inicio | Cultivos | Resumen | Cosecha | Más.
 - Cada cultivo tiene varias siembras; cada gasto y cada cosecha se anota en una
   siembra.
 - En Gastos puedes adjuntar la foto del recibo (se elige desde el celular).
@@ -66,3 +66,8 @@ NOVEDADES VERSIÓN 7
 - Nueva pantalla de Inicio (primera pestaña): utilidad en grande con aviso "Vas ganando"
   o "Vas perdiendo", fichas de gastado e ingresos, los últimos 3 gastos y un botón
   grande para anotar un gasto. Las demás pestañas no cambian.
+
+NOVEDADES VERSIÓN 8
+- Inicio y Gastos quedan en una sola pestaña, "Inicio": arriba los números (utilidad,
+  gastado, ingresos) y debajo la lista de gastos con buscador y filtros. Muestra los
+  últimos 10 gastos y un botón "Ver más". El menú vuelve a tener 5 pestañas.
