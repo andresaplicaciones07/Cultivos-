@@ -7,7 +7,7 @@
    ===================================================================== */
 
 // ---------- CONSTANTES ----------
-const APP_VERSION = 6;
+const APP_VERSION = 7;
 const CLAVE = "cultivos-data";
 const CLAVE_DEMO = "cultivos-data-demo";
 const ESQUEMA_ACTUAL = 2;
@@ -1551,6 +1551,19 @@ body{background-image:repeating-linear-gradient(172deg,rgba(47,107,58,.035) 0 2p
 .nav button[aria-current="page"] .pi{background:var(--verde-cla)}
 .nav button[aria-current="page"]::before{content:none}
 .fab{background:linear-gradient(180deg,#388148,#2F6B3A)}
+/* ===== Inicio (v7) ===== */
+.nav button{font-size:11px}
+.nav .pi{width:48px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.ficha{border-radius:18px;padding:13px 14px;border:1px solid var(--borde);box-shadow:0 2px 6px rgba(70,60,20,.06)}
+.ficha .cifra-ficha{font-family:var(--serif);font-size:21px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.f-gas{background:var(--maiz-cla);border-color:#EBDCA0}.f-gas .cifra-ficha{color:#6B5200}
+.f-ing{background:var(--verde-cla);border-color:var(--verde-med)}.f-ing .cifra-ficha{color:var(--verde-osc)}
+.util .cifra-grande{font-size:38px;margin:2px 0 6px}
+.estado2{display:inline-flex;align-items:center;background:rgba(255,255,255,.18);border-radius:999px;padding:3px 12px;font-size:13px;font-weight:600;color:#fff}
+.sec-inicio{margin:18px 2px 10px;align-items:center}
+.sec-inicio .boton-texto{min-height:40px;padding:0 4px}
+.fab-ancho{left:max(16px,calc(50vw - 264px));justify-content:center;min-height:58px;font-size:18px;padding:0 22px}
 `;
 
 // ---------- Íconos (SVG sencillos) ----------
@@ -1569,6 +1582,7 @@ function Icono({ n, tam }) {
     fu: <path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z" />,
     se: <><path d="M12 21c-4-3-5-8-1-14 5 4 6 10 1 14z" /><path d="M12 21V11" /></>,
     tr: <><rect x="2" y="6" width="12" height="10" /><path d="M14 9.5h4l3 3.5v3h-7z" /><circle cx="7" cy="18" r="1.8" /><circle cx="17" cy="18" r="1.8" /></>,
+    inicio: <><path d="M4 11l8-7 8 7" /><path d="M6 10v10h12V10" /><path d="M10 20v-6h4v6" /></>,
     ot: <><path d="M3 12V4h8l10 10-8 8z" /><circle cx="7.5" cy="8.5" r="1.3" /></>
   };
   return (
@@ -1679,6 +1693,58 @@ function Vacio({ titulo, texto, boton, onClick, icono }) {
       <p>{texto}</p>
       {boton ? <button className="boton boton-primario" onClick={onClick}>{boton}</button> : null}
     </div>
+  );
+}
+
+// ---------- Inicio (vistazo rápido) ----------
+function PantallaInicio({ estado, abrir, irA }) {
+  const g = useMemo(() => resumenGeneral(estado), [estado]);
+  const ultimos = useMemo(() => filtrarGastos(estado, { texto: "" }).slice(0, 3), [estado]);
+  const fechaHoy = new Date().toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long" });
+  const cab = <Cabecera peq={fechaHoy} titulo="Inicio" lema="Así va la finca hoy." />;
+  if (estado.gastos.length + estado.cosechas.length === 0) {
+    return (
+      <>
+        {cab}
+        <Vacio icono="inicio" titulo="Aún no hay movimientos"
+          texto={estado.siembras.length === 0
+            ? "Crea tu primer cultivo y su siembra. Después aquí verás cómo va la finca."
+            : "Anota tu primer gasto o cosecha y aquí verás cómo va la finca."}
+          boton={estado.siembras.length === 0 ? "Crear cultivo" : "Anotar un gasto"}
+          onClick={() => abrir({ tipo: estado.siembras.length === 0 ? "cultivo" : "gasto" })} />
+      </>
+    );
+  }
+  const aviso = g.utilidad > 0 ? "▲ Vas ganando" : (g.utilidad < 0 ? "▼ Vas perdiendo" : "Vas parejo");
+  const ayer = sumarDias(hoyISO(), -1);
+  return (
+    <>
+      {cab}
+      <div className="tarjeta util">
+        <svg className="util-marca" viewBox="0 0 120 90" aria-hidden="true"><g fill="#fff"><path d="M60 88 V30" stroke="#fff" strokeWidth="4" /><path d="M60 62 C36 56 28 40 26 24 C46 28 58 44 60 62Z" /><path d="M60 50 C84 42 92 26 98 10 C76 16 62 32 60 50Z" /><ellipse cx="64" cy="26" rx="7" ry="17" /></g></svg>
+        <div className="sub">Utilidad hasta hoy</div>
+        <div className={"cifra-grande " + claseSigno(g.utilidad)}>{cop(g.utilidad)}</div>
+        <div className="estado2">{aviso}</div>
+      </div>
+      <div className="grid2">
+        <div className="ficha f-gas"><div className="sub">Gastado</div><div className="cifra-ficha">{cop(g.deCultivos)}</div></div>
+        <div className="ficha f-ing"><div className="sub">Ingresos</div><div className="cifra-ficha">{cop(g.ingresos)}</div></div>
+      </div>
+      <div className="renglon sec-inicio">
+        <h2 className="seccion" style={{ margin: 0 }}>Últimos gastos</h2>
+        <button className="boton boton-texto" onClick={() => irA("gastos")}>Ver todos ›</button>
+      </div>
+      {ultimos.length === 0 ? <div className="vacio"><p>Aún no hay gastos anotados.</p></div> : ultimos.map((x) => (
+        <button key={x.id} className="fila" onClick={() => abrir({ tipo: "detalle", clase: "gasto", id: x.id })}>
+          <div className={"ico i-" + iconoCat(x.categoria)}><Icono n={iconoCat(x.categoria)} tam={23} /></div>
+          <div className="fila-izq">
+            <div className="fila-titulo">{x.categoria}</div>
+            <div className="fila-sub">{destinoGasto(estado, x)} · {x.fecha === hoyISO() ? "hoy" : (x.fecha === ayer ? "ayer" : fmtFecha(x.fecha))}</div>
+          </div>
+          <div className="fila-der">{cop(x.valor)}</div>
+        </button>
+      ))}
+    </>
   );
 }
 
@@ -2072,6 +2138,7 @@ function Detalle({ modal, estado, acciones, abrir, cerrar }) {
 // 9. ARRANQUE
 // =====================================================================
 const PESTANAS = [
+  { id: "inicio", nombre: "Inicio" },
   { id: "gastos", nombre: "Gastos" },
   { id: "cultivos", nombre: "Cultivos" },
   { id: "resumen", nombre: "Resumen" },
@@ -2081,7 +2148,7 @@ const PESTANAS = [
 
 function App() {
   const { estado, acciones, aviso, toast, ocultarToast } = useAlmacen();
-  const [pestana, setPestana] = useState("gastos");
+  const [pestana, setPestana] = useState("inicio");
   const [modal, setModal] = useState(null);
   const historial = useRef(false);
 
@@ -2105,10 +2172,11 @@ function App() {
 
   const dias = diasSinRespaldo(estado);
   const uso = usoAlmacenamiento(estado);
-  const fab = { gastos: ["gasto", "Gasto"], cultivos: ["siembra", "Siembra"], cosecha: ["cosecha", "Cosecha"] }[pestana];
+  const fab = { inicio: ["gasto", "Anotar un gasto"], gastos: ["gasto", "Gasto"], cultivos: ["siembra", "Siembra"], cosecha: ["cosecha", "Cosecha"] }[pestana];
 
   let pantalla = null;
-  if (pestana === "gastos") pantalla = <PantallaGastos estado={estado} abrir={abrir} />;
+  if (pestana === "inicio") pantalla = <PantallaInicio estado={estado} abrir={abrir} irA={setPestana} />;
+  else if (pestana === "gastos") pantalla = <PantallaGastos estado={estado} abrir={abrir} />;
   else if (pestana === "cultivos") pantalla = <PantallaCultivos estado={estado} abrir={abrir} />;
   else if (pestana === "resumen") pantalla = <PantallaResumen estado={estado} abrir={abrir} />;
   else if (pestana === "cosecha") pantalla = <PantallaCosecha estado={estado} abrir={abrir} />;
@@ -2146,7 +2214,7 @@ function App() {
       </main>
 
       {fab ? (
-        <button className="fab" onClick={() => abrir({ tipo: fab[0] })} aria-label={"Agregar " + fab[1].toLowerCase()}>
+        <button className={"fab" + (pestana === "inicio" ? " fab-ancho" : "")} onClick={() => abrir({ tipo: fab[0] })} aria-label={"Agregar " + fab[1].toLowerCase()}>
           <Icono n="mas_" tam={22} />{fab[1]}
         </button>
       ) : null}
